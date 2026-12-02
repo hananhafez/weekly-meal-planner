@@ -1,0 +1,6 @@
+store,ingredient,pack_price,pack_size,pack_unit,observed_at,source,product_name
+Tesco,chicken thigh,3.25,500,g,2026-11-28,tesco-export,Tesco Chicken Thigh Fillets 500g
+Tesco,tinned tomatoes,0.65,1,tin,2026-11-28,tesco-export,Tesco Chopped Tomatoes 400g
+Tesco,olive oil,4.50,500,ml,2026-11-28,tesco-export,Tesco Olive Oil 500ml
+Aldi,chicken thigh,2.99,600,g,2026-11-27,aldi-export,Everyday Essentials Chicken Thighs 600g
+Aldi,tinned tomatoes,0.45,1,tin,2026-11-27,aldi-export,Chopped Tomatoes 400g

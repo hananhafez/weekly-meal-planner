@@ -1,0 +1,46 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Saved plans — Seven Nights{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">The archive</p>
+    <h1>Your saved weeks</h1>
+    <p class="lede lede-small">Every week you build is kept here, with its budget, shop and shopping list.</p>
+  </div>
+</section>
+
+<section class="plan-list">
+  <div class="wrap">
+    {% if plans %}
+      <div class="saved-grid">
+        {% for plan in plans %}
+          <a class="saved-card{% if plan.is_over_budget %} is-over{% endif %}" href="{% url 'plan_detail' plan.pk %}">
+            <div class="saved-top">
+              <span class="saved-date">{{ plan.created_at|date:"D j M Y" }}</span>
+              <span class="saved-store"><span class="shop-dot" style="background: {{ plan.store.colour }}"></span>{{ plan.store.name }}</span>
+            </div>
+            <p class="saved-total">£{{ plan.total_cost|floatformat:2 }}</p>
+            <p class="saved-meta">{{ plan.household_size }} people · {{ plan.meals.count }} dinners · budget £{{ plan.budget|floatformat:2 }}</p>
+            <p class="saved-status{% if plan.is_over_budget %} over{% endif %}">
+              {% if plan.is_over_budget %}
+                £{{ plan.over_budget_amount|floatformat:2 }} over
+              {% else %}
+                £{{ plan.difference|floatformat:2 }} under budget
+              {% endif %}
+            </p>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-emoji" aria-hidden="true">🍽️</p>
+        <h2>No weeks planned yet</h2>
+        <p>Set a budget, pick a shop and we'll do the rest.</p>
+        <a class="btn btn-primary btn-lg" href="{% url 'home' %}#planner">Plan my first week →</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

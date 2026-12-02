@@ -1,0 +1,48 @@
+{% load static %}<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Seven Nights — a week of dinners, on budget{% endblock %}</title>
+  <meta name="description" content="Set a weekly budget, pick your UK supermarket and tell us what you like. Seven Nights fills your week with dinners that fit, plus a priced shopping list.">
+  <meta name="theme-color" content="#faf6ee">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f5c43'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%23faf6ee' text-anchor='middle'%3E7%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="{% url 'home' %}">
+        <span class="brand-mark" aria-hidden="true">7</span>
+        <span class="brand-text">Seven Nights<small>dinners, planned</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>Plan a week</a>
+        <a href="{% url 'plan_list' %}"{% if request.resolver_match.url_name == 'plan_list' %} aria-current="page"{% endif %}>Saved plans</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    {% if messages %}
+      <div class="wrap messages" role="status">
+        {% for message in messages %}
+          <p class="message message-{{ message.tags|default:'info' }}">{{ message }}</p>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p><strong>Seven Nights</strong> · a demo meal planner with estimated prices, not live supermarket data.</p>
+      <p>Built with Django · Prices in GBP</p>
+    </div>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

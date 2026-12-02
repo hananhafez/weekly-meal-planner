@@ -1,0 +1,164 @@
+{% extends "planner/base.html" %}
+
+{% block title %}{{ plan.store.name }} week plan — Seven Nights{% endblock %}
+
+{% block content %}
+<section class="plan-hero">
+  <div class="wrap">
+    <a class="back-link" href="{% url 'home' %}">← Plan another week</a>
+
+    <div class="plan-title-row">
+      <div class="plan-intro">
+        <p class="eyebrow">Your week · {{ plan.created_at|date:"j F Y" }}</p>
+        <h1>Seven dinners at {{ plan.store.name }}</h1>
+        <p class="plan-meta">
+          <span class="plan-chip">{{ plan.household_size }} people</span>
+          <span class="plan-chip">{{ diet_label }}</span>
+          <span class="plan-chip">{{ plan.store.price_note }}</span>
+          {% if plan.dislikes %}<span class="plan-chip">No {{ plan.dislikes }}</span>{% endif %}
+        </p>
+      </div>
+
+      <div class="budget-card{% if plan.is_over_budget %} is-over{% endif %}">
+        <p class="budget-label">Dinner budget</p>
+        <p class="budget-figure">
+          £{{ plan.total_cost|floatformat:2 }}
+          <span>of £{{ plan.budget|floatformat:2 }}</span>
+        </p>
+        <div class="budget-track" role="img" aria-label="{{ plan.budget_percentage }}% of budget used">
+          <span style="width: {{ plan.budget_percentage }}%"></span>
+        </div>
+        <p class="budget-note">
+          {% if plan.is_over_budget %}
+            £{{ plan.over_budget_amount|floatformat:2 }} over budget
+          {% else %}
+            £{{ plan.difference|floatformat:2 }} under budget
+          {% endif %}
+          · £{{ plan.cost_per_head|floatformat:2 }} per head per dinner
+        </p>
+      </div>
+    </div>
+
+    <div class="plan-toolbar">
+      <div class="plan-stats">
+        <span><strong>{{ avg_kcal }}</strong> kcal avg</span>
+        <span><strong>{{ avg_protein }}g</strong> protein avg</span>
+        <span><strong>{{ plan.meals.count }}</strong> dinners</span>
+      </div>
+      <div class="plan-actions">
+        <form method="post" action="{% url 'plan_shuffle' plan.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary">Shuffle the week</button>
+        </form>
+        <a class="btn btn-ghost" href="{% url 'home' %}#planner">Start again</a>
+      </div>
+    </div>
+
+    {% if warnings %}
+      <div class="warning-box" role="alert">
+        {% for warning in warnings %}<p>{{ warning }}</p>{% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="plan-body">
+  <div class="wrap plan-layout">
+    <div class="plan-meals">
+      <h2 class="list-heading">The week's dinners</h2>
+
+      <div class="dinner-grid">
+        {% for meal in meals %}
+          <article class="dinner-card">
+            <div class="dinner-top">
+              <span class="day-pill">{{ meal.day_name }}</span>
+              <span class="dinner-cost">£{{ meal.cost|floatformat:2 }}</span>
+            </div>
+
+            <div class="dinner-emoji" aria-hidden="true">{{ meal.recipe.emoji }}</div>
+            <h3 class="dinner-name">{{ meal.recipe.name }}</h3>
+            <p class="dinner-meta">
+              {{ meal.recipe.cuisine }} · {{ meal.recipe.total_minutes }} min ·
+              {{ meal.recipe.kcal }} kcal · {{ meal.recipe.protein_g }}g protein
+            </p>
+            <p class="dinner-desc">{{ meal.recipe.description }}</p>
+
+            {% if meal.recipe.tag_list %}
+              <div class="dinner-tags">
+                {% for tag in meal.recipe.tag_list %}<span class="tag">{{ tag }}</span>{% endfor %}
+              </div>
+            {% endif %}
+
+            <div class="dinner-footer">
+              <details class="recipe-steps">
+                <summary>How to cook it</summary>
+                <ol>
+                  {% for step in meal.recipe.step_list %}<li>{{ step }}</li>{% endfor %}
+                </ol>
+                <p class="portion-note">£{{ meal.cost_per_head|floatformat:2 }} per portion · serves {{ plan.household_size }}</p>
+              </details>
+              <form method="post" action="{% url 'meal_swap' plan.pk meal.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="swap-btn">Swap</button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+
+    <aside class="basket" aria-labelledby="basket-heading">
+      <div class="basket-head">
+        <p class="eyebrow">One trip, one list</p>
+        <h2 id="basket-heading">Shopping list</h2>
+        <p class="basket-sub">{{ plan.household_size }} people · {{ plan.store.name }} prices</p>
+      </div>
+
+      {% for group in basket %}
+        <section class="basket-group">
+          <h3>{{ group.label }}<span>£{{ group.subtotal|floatformat:2 }}</span></h3>
+          <ul>
+            {% for row in group.items %}
+              <li>
+                <span class="item-name">{% if row.is_live %}<span class="live-dot" title="Live {{ plan.store.name }} price"></span>{% endif %}{{ row.ingredient.name|capfirst }}</span>
+                <span class="item-qty">{{ row.display }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endfor %}
+
+      <div class="basket-total">
+        <span>{% if coverage.has_live %}Basket total{% else %}Estimated basket{% endif %}</span>
+        <strong>£{{ shopping_total|floatformat:2 }}</strong>
+      </div>
+      {% if coverage.has_live %}
+        <p class="basket-note">
+          {{ coverage.live }} of {{ coverage.total }} items priced live at {{ plan.store.name }}{% if coverage.latest %} (updated {{ coverage.latest|date:"j M Y" }}){% endif %}.
+          {% if coverage.missing %}The other {{ coverage.missing }} use estimated prices.{% endif %}
+          Your real receipt will vary with pack sizes.
+        </p>
+      {% else %}
+        <p class="basket-note">
+          Based on the exact amount each dinner needs, at {{ plan.store.name }} prices.
+          These are estimates — import a retailer price CSV to make them live.
+        </p>
+      {% endif %}
+      <button type="button" class="btn btn-secondary btn-full" onclick="window.print()">Print week &amp; list</button>
+    </aside>
+  </div>
+</section>
+
+<section class="closing closing-small">
+  <div class="wrap closing-inner">
+    <h2>Not quite right?</h2>
+    <div class="closing-actions">
+      <form method="post" action="{% url 'plan_shuffle' plan.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-light btn-lg">Shuffle for a new week</button>
+      </form>
+      <a class="btn btn-outline-light btn-lg" href="{% url 'home' %}#planner">Change my answers</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

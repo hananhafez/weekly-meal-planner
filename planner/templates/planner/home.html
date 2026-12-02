@@ -1,0 +1,241 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Seven Nights — a week of dinners, one budget{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-inner">
+    <div class="hero-copy">
+      <p class="eyebrow">The UK weeknight meal planner</p>
+      <h1>Seven dinners.<br><em>One budget.</em></h1>
+      <p class="lede">
+        Tell us what you can spend, which supermarket you use and what you actually
+        like eating. We'll fill the week with dinners that fit your budget — and a
+        shopping list priced for your shop.
+      </p>
+      <ul class="hero-facts" aria-label="What you get">
+        <li><strong>7</strong><span>dinners, one per night</span></li>
+        <li><strong>£</strong><span>priced at your store</span></li>
+        <li><strong>0</strong><span>accounts to create</span></li>
+      </ul>
+      <div class="hero-tags">
+        <span class="float-tag">🍝 pasta night</span>
+        <span class="float-tag">🍛 fakeaway curry</span>
+        <span class="float-tag">🥘 one-pot wonder</span>
+        <span class="float-tag">🥗 plant-based</span>
+      </div>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <div class="preview-card">
+        <p class="preview-title">This week, sorted <span>example</span></p>
+        <ul class="preview-list">
+          <li><span class="preview-day">Mon</span><span class="preview-dish">🍝 Creamy tomato pasta</span><span class="preview-price">£2.10</span></li>
+          <li><span class="preview-day">Tue</span><span class="preview-dish">🍛 Chicken tikka masala</span><span class="preview-price">£4.70</span></li>
+          <li><span class="preview-day">Wed</span><span class="preview-dish">🌮 Chicken fajitas</span><span class="preview-price">£4.20</span></li>
+          <li><span class="preview-day">Thu</span><span class="preview-dish">🥘 Chickpea curry</span><span class="preview-price">£2.80</span></li>
+          <li><span class="preview-day">Fri</span><span class="preview-dish">🐟 Salmon traybake</span><span class="preview-price">£6.40</span></li>
+          <li><span class="preview-day">Sat</span><span class="preview-dish">🍔 Cheeseburger night</span><span class="preview-price">£5.10</span></li>
+          <li><span class="preview-day">Sun</span><span class="preview-dish">🥧 Cottage pie</span><span class="preview-price">£4.40</span></li>
+        </ul>
+        <p class="preview-total">7 dinners <b>£29.70</b></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="planner" id="planner" aria-labelledby="planner-heading">
+  <div class="wrap">
+    <form class="planner-card" method="post" action="{% url 'plan_create' %}">
+      {% csrf_token %}
+      <div class="planner-head">
+        <div>
+          <p class="eyebrow">Your week starts here</p>
+          <h2 id="planner-heading">Build my week</h2>
+        </div>
+        <p class="planner-time">Takes about 20 seconds</p>
+      </div>
+
+      {% if form.non_field_errors %}
+        <div class="form-alert" role="alert">{{ form.non_field_errors.0 }}</div>
+      {% endif %}
+
+      <fieldset class="step">
+        <legend><span class="step-num">01</span> Budget &amp; table</legend>
+        <div class="field-row">
+          <div class="field">
+            <label for="id_budget">Dinner budget, per week</label>
+            <div class="money-input">
+              <span class="money-symbol" aria-hidden="true">£</span>
+              {{ form.budget }}
+            </div>
+            {% if form.budget.errors %}
+              <p class="field-error">{{ form.budget.errors.0 }}</p>
+            {% else %}
+              <p class="field-help">Just for the seven dinners — not the whole weekly shop.</p>
+            {% endif %}
+          </div>
+          <div class="field">
+            <label for="id_household_size">Cooking for</label>
+            {{ form.household_size }}
+            {% if form.household_size.errors %}
+              <p class="field-error">{{ form.household_size.errors.0 }}</p>
+            {% else %}
+              <p class="field-help">Every dinner is scaled to your table.</p>
+            {% endif %}
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="step">
+        <legend><span class="step-num">02</span> Your shop</legend>
+        <p class="step-help">Prices are adjusted for each store's typical basket.</p>
+        <div class="store-grid">
+          {% for store in stores %}
+            <label class="store-card" style="--store-colour: {{ store.colour }}">
+              <input type="radio" name="store" value="{{ store.pk }}"
+                {% if form.store.value %}{% if form.store.value|stringformat:"s" == store.pk|stringformat:"s" %}checked{% endif %}{% elif store.slug == "tesco" %}checked{% endif %}
+                {% if forloop.first %}required{% endif %}>
+              <span class="store-check" aria-hidden="true"></span>
+              <span class="store-dot" aria-hidden="true"></span>
+              <span class="store-name">{{ store.name }}</span>
+              <span class="store-note">{{ store.price_note }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        {% if form.store.errors %}
+          <p class="field-error">{{ form.store.errors.0 }}</p>
+        {% endif %}
+      </fieldset>
+
+      <fieldset class="step">
+        <legend><span class="step-num">03</span> Your taste</legend>
+
+        <div class="field">
+          <span class="field-label" id="diet-label">Diet</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="diet-label">
+            {% for value, label, help_text in diet_options %}
+              <label class="segment">
+                <input type="radio" name="diet" value="{{ value }}"
+                  {% if form.diet.value == value %}checked{% endif %}>
+                <span class="segment-label">{{ label }}</span>
+                <span class="segment-help">{{ help_text }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Cuisines you fancy <em>pick any — or none</em></span>
+          <div class="chips">
+            {% for value, label in form.fields.cuisines.choices %}
+              <label class="chip">
+                <input type="checkbox" name="cuisines" value="{{ value }}"
+                  {% if value in selected_cuisines %}checked{% endif %}>
+                <span>{{ label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="id_dislikes">Anything to avoid?</label>
+          {{ form.dislikes }}
+          {% if form.dislikes.errors %}
+            <p class="field-error">{{ form.dislikes.errors.0 }}</p>
+          {% else %}
+            <p class="field-help">Comma-separated, e.g. mushrooms, blue cheese, spicy food.</p>
+          {% endif %}
+        </div>
+      </fieldset>
+
+      <div class="planner-foot">
+        <button type="submit" class="btn btn-primary btn-lg">
+          Build my seven dinners <span aria-hidden="true">→</span>
+        </button>
+        <p class="planner-fine">Free · No account · Change anything afterwards</p>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="how">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">How it works</p>
+      <h2>Dinner sorted, sums done</h2>
+    </div>
+    <ol class="how-grid">
+      <li class="how-card">
+        <span class="how-num">1</span>
+        <h3>Set the money</h3>
+        <p>Tell us your weekly dinner budget and how many you're cooking for. Everything scales to your table.</p>
+      </li>
+      <li class="how-card">
+        <span class="how-num">2</span>
+        <h3>Pick your shop</h3>
+        <p>From Aldi to Waitrose, prices are adjusted for each supermarket's typical basket.</p>
+      </li>
+      <li class="how-card">
+        <span class="how-num">3</span>
+        <h3>Eat the week</h3>
+        <p>Get seven varied dinners, a swap button for fussy nights, and one consolidated shopping list.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="shops">
+  <div class="wrap shops-inner">
+    <p class="shops-label">Priced for</p>
+    <ul class="shops-list">
+      {% for store in stores %}
+        <li><span class="shop-dot" style="background: {{ store.colour }}"></span>{{ store.name }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+
+{% if recent_plans %}
+  <section class="recent">
+    <div class="wrap">
+      <div class="section-head section-head-split">
+        <div>
+          <p class="eyebrow">Recently planned</p>
+          <h2>Your last few weeks</h2>
+        </div>
+        <a class="text-link" href="{% url 'plan_list' %}">See all saved plans →</a>
+      </div>
+      <div class="recent-grid">
+        {% for plan in recent_plans %}
+          <a class="recent-card" href="{% url 'plan_detail' plan.pk %}">
+            <span class="recent-date">{{ plan.created_at|date:"j M Y" }}</span>
+            <span class="recent-store">{{ plan.store.name }}</span>
+            <span class="recent-total">£{{ plan.total_cost|floatformat:2 }}<small> / £{{ plan.budget|floatformat:2 }}</small></span>
+            <span class="recent-people">{{ plan.household_size }} people</span>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endif %}
+
+<section class="closing">
+  <div class="wrap closing-inner">
+    <h2>Stop doing dinner maths at 6pm.</h2>
+    <a class="btn btn-light btn-lg" href="#planner">Plan this week →</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelector(".planner-card")?.addEventListener("submit", function () {
+    const button = this.querySelector("button[type=submit]");
+    if (!button) return;
+    button.classList.add("is-busy");
+    button.disabled = true;
+    button.innerHTML = "Building your week…";
+  });
+</script>
+{% endblock %}
